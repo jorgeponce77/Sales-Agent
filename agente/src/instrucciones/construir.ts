@@ -4,6 +4,7 @@ import type { ModoSesion, Oportunidad } from '../tipos.js';
 import { saludoPorHora } from '../fechas.js';
 import { idiomaDelVendedor } from '../idioma.js';
 import { ANTES_DE_ENVIAR, INSTRUCCIONES_BASE, VERSION_INSTRUCCIONES } from './base.js';
+import { guionDeEtapa, primerPasoPendienteCierre } from './etapas.js';
 
 /** Qué significa cada bandera del motor, para que el agente la explique sin recalcularla. */
 const SIGNIFICADO: Readonly<Record<string, string>> = {
@@ -207,6 +208,18 @@ function lineaIdioma(op: Oportunidad): string {
   return `Idioma de tus mensajes: ${idiomaDelVendedor(op) === 'en' ? 'inglés' : 'español'} (último mensaje del vendedor)`;
 }
 
+/** Línea con el momento de la etapa del CRM; en Finalizing, además, el primer paso pendiente del checklist. */
+function lineaMomento(exp: Expediente): string {
+  const guion = guionDeEtapa(exp.etapaCRM);
+  if (!guion) return `Momento de la etapa: etapa ${exp.etapaCRM} (cerrada), sin guion`;
+  let linea = `Momento de la etapa: ${guion.etapa} ${guion.nombre} → ${guion.momento} · suficiente cuando ${guion.suficiencia}`;
+  if (guion.etapa === 4) {
+    const paso = primerPasoPendienteCierre(exp);
+    linea += ` · checklist de cierre: ${paso ? `primer paso sin registrar ${paso}` : 'pasos 1 a 7 registrados; falta preguntar si ya facturó'}`;
+  }
+  return linea;
+}
+
 const SALUDO_EN = { 'buenos días': 'Good morning', 'buenas tardes': 'Good afternoon', 'buenas noches': 'Good evening' } as const;
 
 /** Línea de hora local y saludo para la apertura; sin una hora válida (entero 0–23), saludo neutro. */
@@ -243,6 +256,7 @@ export function construirInstrucciones(
     lineaHoraLocal(horaLocal),
     lineaIdioma(op),
     `Ficha (CRM): ${f.idCRM} · ${f.cliente} · ${f.oportunidad} · ${f.pais} · ${f.lineas.join('+')} · tipo ${f.tipo ?? 'sin dato'} · etapa ${f.etapaCRM} · TCV ${f.tcv} ${f.moneda} · creada ${f.fechaCreacion} · cierre ${f.fechaCierreCRM} · RFP ${siNo(f.esRFP)} · prob. CRM ${f.probabilidadCRM === null ? '?' : `${f.probabilidadCRM}%`} · últ. act. CRM ${f.ultimaActualizacionCRM ?? '?'}`,
+    lineaMomento(op.expediente),
     '',
     ...bloqueExpediente(op.expediente, diag),
     '',

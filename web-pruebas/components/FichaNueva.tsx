@@ -16,9 +16,6 @@ interface Props {
   onEnviar: (ficha: DatosFicha) => void;
 }
 
-/** Valor del selector de tipo cuando el vendedor no lo sabe: se envía `tipo: null` y el agente lo averigua. */
-const TIPO_NO_SE = 'nose';
-
 const hoyLocal = (): string => {
   const d = new Date();
   const dos = (n: number): string => String(n).padStart(2, '0');
@@ -38,7 +35,7 @@ function revisar(v: {
   if (v.cliente.trim() === '') errores.push('Escribe el nombre del cliente.');
   if (v.oportunidad.trim() === '') errores.push('Escribe el nombre de la oportunidad.');
   if (v.lineas.length === 0) errores.push('Elige al menos una línea.');
-  if (v.tipo === '') errores.push('Elige el tipo de oportunidad (o "No sé").');
+  if (v.tipo === '') errores.push('Elige el tipo de oportunidad.');
   const tcv = leerTcv(v.tcv);
   if (tcv.error !== null) errores.push(tcv.error);
   if (v.fechaCierre === '') errores.push('Elige la fecha de cierre del CRM.');
@@ -76,7 +73,7 @@ export default function FichaNueva({ ocupado, idsExistentes, onEnviar }: Props) 
       oportunidad: oportunidad.trim(),
       pais,
       lineas,
-      tipo: tipo === TIPO_NO_SE ? null : (tipo as TipoOportunidad),
+      tipo: tipo as TipoOportunidad,
       etapaCRM: etapa,
       tcv: lecturaTcv.monto as number,
       moneda,
@@ -117,7 +114,6 @@ export default function FichaNueva({ ocupado, idsExistentes, onEnviar }: Props) 
           <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
             <option value="">Elige un tipo</option>
             {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
-            <option value={TIPO_NO_SE}>No sé</option>
           </select>
         </label>
       </div>
