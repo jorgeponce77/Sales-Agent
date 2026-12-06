@@ -183,8 +183,9 @@ export const DEFINICIONES_HERRAMIENTAS: DefinicionHerramienta[] = [
   {
     name: 'obtener_huecos_priorizados',
     description:
-      'Devuelve los huecos de información del expediente en el orden en que conviene preguntarlos (severidad y lente), ' +
-      'cada uno con "deQuien" cuando se sabe a quién preguntarle. Úsala para decidir la siguiente pregunta: una a la vez, explicando por qué la haces.',
+      'Devuelve la etapa y su momento, los huecos que se pueden preguntar en esta etapa (en orden de severidad y lente, ' +
+      'cada uno con "deQuien" cuando se sabe a quién preguntarle) y, aparte, "fueraDeEtapa": huecos de otras etapas que no se preguntan ' +
+      'y quedan como información pendiente en el diagnóstico. Úsala para decidir si profundizas, avanzas o armas el plan.',
     input_schema: SIN_PARAMETROS,
   },
   {

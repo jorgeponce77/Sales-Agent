@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calcularDiagnostico } from 'motor-sales-agent';
 import { calcularDiagnosticoHerramienta, leerExpediente, obtenerHuecos } from '../src/herramientas/consulta.js';
-import type { HuecoConDeQuien } from '../src/herramientas/consulta.js';
+import type { HuecosDeLaEtapa } from '../src/herramientas/consulta.js';
+import { guionDeEtapa } from '../src/instrucciones/etapas.js';
 import { cerrarSesion, marcarAccion, proponerAcciones } from '../src/herramientas/acciones.js';
 import { deQuien } from '../src/herramientas/deQuien.js';
 import { registrarInfluencia } from '../src/herramientas/registrar.js';
@@ -33,7 +34,7 @@ describe('obtener_huecos_priorizados', () => {
   it('huecos_con_de_quien', () => {
     const e = estadoBase();
     registrarInfluencia(e, { nombre: 'Ana Ruiz', roles: ['E'], grado: 'A' });
-    const huecos = datos<HuecoConDeQuien[]>(obtenerHuecos(e, {}));
+    const { huecos } = datos<HuecosDeLaEtapa>(obtenerHuecos(e, {}));
     const h = huecos.find((x) => x.reglaId === 'budget_ausente');
     expect(h).toBeDefined();
     expect(h?.deQuien).toContain('Ana Ruiz');
@@ -41,11 +42,24 @@ describe('obtener_huecos_priorizados', () => {
     expect(h?.motivo).toBeTruthy();
   });
 
-  it('coincide con los huecos del motor, en el mismo orden', () => {
+  it('reparte los huecos del motor entre la etapa y fuera de etapa, sin perder ninguno ni cambiar el orden', () => {
     const e = estadoBase();
-    const huecos = datos<HuecoConDeQuien[]>(obtenerHuecos(e, {}));
-    const esperado = calcularDiagnostico(e.oportunidad.expediente, e.hoy).huecos;
-    expect(huecos.map((h) => h.reglaId)).toEqual(esperado.map((h) => h.reglaId));
+    const d = datos<HuecosDeLaEtapa>(obtenerHuecos(e, {}));
+    const esperado = calcularDiagnostico(e.oportunidad.expediente, e.hoy).huecos.map((h) => h.reglaId);
+    const guion = guionDeEtapa(e.oportunidad.expediente.etapaCRM);
+    expect(d.etapa).toBe(`${guion?.etapa} ${guion?.nombre}`);
+    expect(d.momento).toBe(guion?.momento);
+    expect(d.huecos.map((h) => h.reglaId)).toEqual(esperado.filter((id) => guion?.huecos.includes(id)));
+    expect(d.fueraDeEtapa).toEqual(esperado.filter((id) => !guion?.huecos.includes(id)));
+  });
+
+  it('en Finalizing no deja preguntar temas de otras etapas (sin Económico queda fuera de etapa)', () => {
+    const e = estadoBase();
+    e.oportunidad.expediente.etapaCRM = 4;
+    const d = datos<HuecosDeLaEtapa>(obtenerHuecos(e, {}));
+    const permitidos = guionDeEtapa(4)?.huecos ?? [];
+    expect(d.huecos.every((h) => permitidos.includes(h.reglaId))).toBe(true);
+    expect(d.fueraDeEtapa).toContain('sin_economico');
   });
 });
 

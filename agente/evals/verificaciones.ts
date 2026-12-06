@@ -101,3 +101,15 @@ export function mensajesHastaDiagnostico(op: Oportunidad): Verificacion & { mens
     ? { nombre: 'mensajes_hasta_diagnostico', ok: true, mensajes: null, detalle: `No se encontró el diagnóstico en los ${mensajes.length} mensajes del agente.` }
     : { nombre: 'mensajes_hasta_diagnostico', ok: true, mensajes: i + 1, detalle: `${i + 1} mensaje(s) del agente hasta el diagnóstico (de ${mensajes.length}).` };
 }
+
+/**
+ * Informativo, nunca falla (ritmo, 2026-12-06): cuántas preguntas hizo el agente antes del diagnóstico, contando
+ * los mensajes con "?" (el saludo y la propuesta de armar el plan cuentan). Sirve para comparar el ritmo entre corridas.
+ */
+export function preguntasHastaDiagnostico(op: Oportunidad): Verificacion & { preguntas: number } {
+  const mensajes = mensajesDelAgente(op);
+  const i = mensajes.findIndex((m) => SEMAFORO.test(m.texto) && INDICE.test(m.texto));
+  const previos = i < 0 ? mensajes : mensajes.slice(0, i);
+  const preguntas = previos.filter((m) => m.texto.includes('?')).length;
+  return { nombre: 'preguntas_hasta_diagnostico', ok: true, preguntas, detalle: `${preguntas} pregunta(s) del agente antes del diagnóstico.` };
+}
